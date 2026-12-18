@@ -3,14 +3,14 @@ import { WorktreeInfo } from '../types';
 
 export function parseWorktreeList(output: string): WorktreeInfo[] {
   const worktrees: WorktreeInfo[] = [];
-  const blocks = output.trim().split('\n\n');
+  const blocks = output.trim().split(/\r?\n\r?\n/);
 
   for (const block of blocks) {
     if (!block.trim()) {
       continue;
     }
 
-    const lines = block.trim().split('\n');
+    const lines = block.trim().split(/\r?\n/);
     let wtPath = '';
     let head = '';
     let branch = '';

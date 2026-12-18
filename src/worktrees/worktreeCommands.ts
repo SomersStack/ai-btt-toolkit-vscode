@@ -5,6 +5,7 @@ import * as fs from 'fs';
 import { execCommand } from '../utils/exec';
 import { getWorkspaceFolder } from '../utils/workspace';
 import { showGwtLaunchOptions, buildGwtFlags } from '../utils/gwtOptions';
+import { quoteArg, claudeResumeCommand } from '../utils/shell';
 import { WorktreeItem } from './worktreeItems';
 import { WorktreeProvider } from './worktreeProvider';
 
@@ -36,7 +37,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt "${prompt}"`);
+      terminal.sendText(`gwt ${quoteArg(prompt)}`);
 
       // Refresh after a delay to pick up the new worktree
       setTimeout(() => provider.refresh(), 5000);
@@ -63,7 +64,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt merge ${branch}`);
+      terminal.sendText(`gwt merge ${quoteArg(branch)}`);
     }),
 
     vscode.commands.registerCommand('workflow.worktrees.rescue', async (item: WorktreeItem) => {
@@ -93,7 +94,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt rescue ${branch}${workOnlyFlag}`);
+      terminal.sendText(`gwt rescue ${quoteArg(branch)}${workOnlyFlag}`);
     }),
 
     vscode.commands.registerCommand('workflow.worktrees.delete', async (item: WorktreeItem) => {
@@ -141,7 +142,7 @@ export function registerWorktreeCommands(
         cwd: item.worktree.path,
       });
       terminal.show();
-      terminal.sendText('claude --resume || claude');
+      terminal.sendText(claudeResumeCommand());
     }),
 
     // New GWT agent session (with prompt + options)
@@ -168,7 +169,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt "${prompt}"${flagStr}`);
+      terminal.sendText(`gwt ${quoteArg(prompt)}${flagStr}`);
 
       setTimeout(() => provider.refresh(), 5000);
     }),
@@ -214,7 +215,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt split "${task}"${flagStr}`);
+      terminal.sendText(`gwt split ${quoteArg(task)}${flagStr}`);
 
       setTimeout(() => provider.refresh(), 10000);
     }),
@@ -260,7 +261,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt split --file "${tmpFile}"${flagStr}`);
+      terminal.sendText(`gwt split --file ${quoteArg(tmpFile)}${flagStr}`);
 
       setTimeout(() => provider.refresh(), 10000);
     }),
@@ -294,8 +295,6 @@ export function registerWorktreeCommands(
         return;
       }
 
-      const branchList = selected.map((s) => s.label).join(' ');
-
       const confirm = await vscode.window.showWarningMessage(
         `Merge ${selected.length} branch(es) into the current branch?`,
         { modal: true },
@@ -310,7 +309,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt merge ${branchList}`);
+      terminal.sendText(`gwt merge ${selected.map((s) => quoteArg(s.label)).join(' ')}`);
     }),
 
     // Batch delete selected worktrees
@@ -351,7 +350,6 @@ export function registerWorktreeCommands(
         return;
       }
 
-      const branchList = selected.map((s) => s.label).join(' ');
       const forceFlag = choice === 'Force Delete' ? ' --force' : '';
 
       const terminal = vscode.window.createTerminal({
@@ -359,7 +357,7 @@ export function registerWorktreeCommands(
         cwd: folder,
       });
       terminal.show();
-      terminal.sendText(`gwt delete ${branchList}${forceFlag}`);
+      terminal.sendText(`gwt delete ${selected.map((s) => quoteArg(s.label)).join(' ')}${forceFlag}`);
 
       setTimeout(() => provider.refresh(), 5000);
     }),
@@ -386,7 +384,7 @@ export function registerWorktreeCommands(
           return;
         }
 
-        const files = result.stdout.trim().split('\n');
+        const files = result.stdout.trim().split(/\r?\n/);
 
         // Show quick pick of files, open diff on selection
         const selected = await vscode.window.showQuickPick(
@@ -520,14 +518,14 @@ export function registerWorktreeCommands(
 
 function extractBranches(porcelainOutput: string): string[] {
   const branches: string[] = [];
-  const blocks = porcelainOutput.trim().split('\n\n');
+  const blocks = porcelainOutput.trim().split(/\r?\n\r?\n/);
 
   for (let i = 0; i < blocks.length; i++) {
     if (i === 0) continue; // Skip main worktree
     const block = blocks[i];
     if (!block.trim()) continue;
 
-    for (const line of block.split('\n')) {
+    for (const line of block.split(/\r?\n/)) {
       if (line.startsWith('branch ')) {
         branches.push(line.substring('branch '.length).replace('refs/heads/', ''));
         break;

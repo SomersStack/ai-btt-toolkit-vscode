@@ -223,7 +223,7 @@ export class WorktreeProvider implements vscode.TreeDataProvider<WorktreeTreeIte
         folder
       );
       if (result.exitCode === 0 && result.stdout.trim()) {
-        const lines = result.stdout.trim().split('\n');
+        const lines = result.stdout.trim().split(/\r?\n/);
         const summary = lines[lines.length - 1].trim();
         return summary;
       }

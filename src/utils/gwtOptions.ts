@@ -83,7 +83,7 @@ export async function showFromRefPicker(): Promise<string | undefined> {
   try {
     const branchResult = await execCommand('git', ['branch', '--format=%(refname:short)'], folder);
     if (branchResult.exitCode === 0) {
-      const branches = branchResult.stdout.trim().split('\n').filter(Boolean);
+      const branches = branchResult.stdout.trim().split(/\r?\n/).filter(Boolean);
       for (const b of branches) {
         items.push({ label: b, description: 'branch' });
       }
@@ -96,7 +96,7 @@ export async function showFromRefPicker(): Promise<string | undefined> {
   try {
     const tagResult = await execCommand('git', ['tag', '--sort=-creatordate', '-l'], folder);
     if (tagResult.exitCode === 0) {
-      const tags = tagResult.stdout.trim().split('\n').filter(Boolean).slice(0, 10);
+      const tags = tagResult.stdout.trim().split(/\r?\n/).filter(Boolean).slice(0, 10);
       for (const t of tags) {
         items.push({ label: t, description: 'tag' });
       }

@@ -157,9 +157,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   // Git worktree file watcher
   if (gitAvailable) {
-    const gitWorktreesPath = path.join(folder, '.git', 'worktrees');
+    // Watch the `.git` directory, which exists whenever the repo does, rather
+    // than `.git/worktrees`, which is created by the first `gwt create`. On Windows
+    // a watch on a directory that does not exist yet may never fire.
+    const gitDirPath = path.join(folder, '.git');
     const worktreeWatcher = vscode.workspace.createFileSystemWatcher(
-      new vscode.RelativePattern(gitWorktreesPath, '**')
+      new vscode.RelativePattern(gitDirPath, 'worktrees/**')
     );
     worktreeWatcher.onDidCreate(() => worktreeProvider.refresh());
     worktreeWatcher.onDidDelete(() => worktreeProvider.refresh());
